@@ -8,5 +8,5 @@
 	branch = jazzy
 [submodule "src/m-explore-ros2"]
 	path = src/m-explore-ros2
-	url = https://github.com/robo-friends/m-explore-ros2.git
+	url = https://github.com/Alvin0523/m-explore-ros2.git
 	branch = feature/slam_toolbox_compat

@@ -39,10 +39,14 @@ scripts = ["install/setup.bash"]
 GZ_VERSION = "harmonic"
 
 [feature.pc.tasks]
+## setup
+pixi-install = { cmd = "pixi install", description = "Install pixi environment" }
+_clone-explore = { cmd = "test -d src/m-explore-ros2 || git clone -b feature/slam_toolbox_compat https://github.com/Alvin0523/m-explore-ros2.git src/m-explore-ros2", description = "Clone explore_lite from fork" }
+build = { cmd = "colcon build --symlink-install", description = "Build explore_lite from src/" }
+setup = { depends-on = ["pixi-install", "_clone-explore", "build"], description = "Install env, clone explore_lite, and build" }
 ## middleware
 router = { cmd = "ros2 run rmw_zenoh_cpp rmw_zenohd", description = "Start Zenoh router — run this first before anything else" }
 ## simulation
-sim = { cmd = "ros2 launch turtlebot3_gazebo turtlebot3_world.launch.py", description = "Launch TurtleBot3 Waffle in Gazebo (starts router first)" }
 sim-comp = { cmd = "ros2 launch $PIXI_PROJECT_ROOT/launch/comp_sim.launch.py", description = "Launch TurtleBot3 Waffle in Gazebo with comp.world" }
 slam = { cmd = "ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true", description = "Start SLAM in simulation" }
 nav2 = { cmd = "ros2 launch nav2_bringup navigation_launch.py use_sim_time:=true params_file:=$PIXI_PROJECT_ROOT/config/nav2_params.yaml", description = "Start Nav2 in simulation (local tunable params)" }
@@ -50,10 +54,6 @@ nav2 = { cmd = "ros2 launch nav2_bringup navigation_launch.py use_sim_time:=true
 slam-real = { cmd = "ros2 launch slam_toolbox online_async_launch.py use_sim_time:=false", description = "Start SLAM on real robot" }
 nav2-real = { cmd = "ros2 launch nav2_bringup navigation_launch.py use_sim_time:=false params_file:=$PIXI_PROJECT_ROOT/config/nav2_params.yaml", description = "Start Nav2 on real robot (local tunable params)" }
 nav2-map = { cmd = "ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=True map:=$PIXI_PROJECT_ROOT/map/comp.yaml", description = "Start Nav2 with pre-saved comp.world map" }
-## setup
-_clone-explore = { cmd = "test -d src/m-explore-ros2 || git clone -b feature/slam_toolbox_compat https://github.com/robo-friends/m-explore-ros2.git src/m-explore-ros2", description = "Clone explore_lite (slam_toolbox_compat branch)" }
-setup = { depends-on = ["_clone-explore"], description = "Clone all src dependencies" }
-build = { cmd = "LIBRARY_PATH=$CONDA_PREFIX/lib colcon build --symlink-install --packages-up-to explore_lite", description = "Build explore_lite and its msgs from src/" }
 ## exploration
 explore = { cmd = "ros2 launch explore_lite explore.launch.py use_sim_time:=true", description = "Start autonomous frontier exploration (frontier-based)" }
 explore-wp = { cmd = "python3 $PIXI_PROJECT_ROOT/scripts/waypoint_explorer.py", description = "Fast waypoint-based exploration — 3 viewpoints, ~60s, deterministic" }
@@ -61,6 +61,7 @@ explore-wp = { cmd = "python3 $PIXI_PROJECT_ROOT/scripts/waypoint_explorer.py", 
 rviz = { cmd = "rviz2 -d $(ros2 pkg prefix nav2_bringup)/share/nav2_bringup/rviz/nav2_default_view.rviz", description = "Open RViz2 with Nav2 default layout" }
 foxglove = { cmd = "ros2 launch foxglove_bridge foxglove_bridge_launch.xml", description = "Start Foxglove WebSocket bridge" }
 teleop = { cmd = "ros2 run turtlebot3_teleop teleop_keyboard", description = "Keyboard teleoperation" }
+save-map = { cmd = "ros2 run nav2_map_server map_saver_cli -f $PIXI_PROJECT_ROOT/map/map", description = "Save current SLAM map to map/map.pgm + map.yaml" }
 
 # ── Raspberry Pi ──────────────────────────────────────────────────────────
 [feature.sbc.dependencies]
@@ -74,15 +75,21 @@ colcon-common-extensions      = "*"   # build tool: compiles LiDAR driver packag
 scripts = ["install/setup.bash"]
 
 [feature.sbc.activation.env]
-LDS_MODEL = "LDS-02"
+LDS_MODEL    = "LDS-02"
+OPENCR_PORT  = "/dev/ttyACM0"
+OPENCR_MODEL = "waffle"
 
 [feature.sbc.tasks]
 ## setup
 pixi-install = { cmd = "pixi install", description = "Install pixi environment" }
 _clone-ld08 = { cmd = "test -d src/ld08_driver || git clone -b jazzy https://github.com/ROBOTIS-GIT/ld08_driver.git src/ld08_driver", description = "Clone LD08 LiDAR driver into src/" }
 _clone-coin = { cmd = "test -d src/coin_d4_driver || git clone -b jazzy https://github.com/ROBOTIS-GIT/coin_d4_driver.git src/coin_d4_driver", description = "Clone CoinD4 LiDAR driver into src/" }
-setup = { depends-on = ["pixi-install", "_clone-ld08", "_clone-coin"], description = "Install env + clone LiDAR drivers" }
 build = { cmd = "colcon build --symlink-install --parallel-workers 1", depends-on = ["_clone-ld08", "_clone-coin"], description = "Build LiDAR drivers on Pi (1 worker — slow CPU)" }
+setup = { depends-on = ["pixi-install", "_clone-ld08", "_clone-coin", "build"], description = "Install env, clone LiDAR drivers, and build" }
+## system setup (run once, requires sudo)
+system-setup = { cmd = "bash scripts/pi_system_setup.sh", description = "One-time Pi system setup: disable auto-updates, mask services, udev rules, OpenCR prereqs" }
+opencr-download = { cmd = "bash scripts/opencr_download.sh", description = "Download and extract OpenCR firmware" }
+flash-opencr = { cmd = "cd opencr_update && ./update.sh $OPENCR_PORT $OPENCR_MODEL.opencr", description = "Flash OpenCR firmware (run opencr-download first)" }
 ## robot
 bringup = { cmd = "ros2 launch turtlebot3_bringup robot.launch.py", description = "Start real robot: LiDAR + motors + odometry (starts router first)" }
 
