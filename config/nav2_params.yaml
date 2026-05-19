@@ -116,7 +116,7 @@ controller_server:
       stateful: true
       plugin: "nav2_controller::SimpleGoalChecker"
       xy_goal_tolerance: 0.25
-      yaw_goal_tolerance: 0.25
+      yaw_goal_tolerance: 3.14
     FollowPath:
       # TUNED: switched from DWB to Regulated Pure Pursuit — see README Tuning Log
       # DWB GoalAlign critic was rotating robot toward final goal at corners instead of
@@ -247,7 +247,7 @@ global_costmap:
       static_layer:
         plugin: "nav2_costmap_2d::StaticLayer"
         map_subscribe_transient_local: true
-        transform_tolerance: 0.1
+        transform_tolerance: 0.5
       inflation_layer:
         plugin: "nav2_costmap_2d::InflationLayer"
         inflation_radius: 0.25  # TUNED: was 0.5 — same reason as local_costmap. See README Tuning Log.

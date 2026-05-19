@@ -37,26 +37,24 @@ scripts = ["install/setup.bash"]
 
 [feature.pc.activation.env]
 GZ_VERSION = "harmonic"
+ZENOH_ROUTER_CONFIG_URI = "config/rmw_router_pc.json5"
 
 [feature.pc.tasks]
-## setup
-pixi-install = { cmd = "pixi install", description = "Install pixi environment" }
-_clone-explore = { cmd = "test -d src/m-explore-ros2 || git clone -b feature/slam_toolbox_compat https://github.com/Alvin0523/m-explore-ros2.git src/m-explore-ros2", description = "Clone explore_lite from fork" }
-build = { cmd = "colcon build --symlink-install", description = "Build explore_lite from src/" }
-setup = { depends-on = ["pixi-install", "_clone-explore", "build"], description = "Install env, clone explore_lite, and build" }
 ## middleware
 router = { cmd = "ros2 run rmw_zenoh_cpp rmw_zenohd", description = "Start Zenoh router — run this first before anything else" }
 ## simulation
-sim-comp = { cmd = "ros2 launch $PIXI_PROJECT_ROOT/launch/comp_sim.launch.py", description = "Launch TurtleBot3 Waffle in Gazebo with comp.world" }
-slam = { cmd = "ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true", description = "Start SLAM in simulation" }
+sim = { cmd = "ros2 launch $PIXI_PROJECT_ROOT/launch/comp_sim.launch.py", description = "Launch TurtleBot3 Waffle in Gazebo with comp.world" }
+slam = { cmd = "ros2 launch slam_toolbox online_async_launch.py use_sim_time:=true slam_params_file:=$PIXI_PROJECT_ROOT/config/mapper_params_sim.yaml", description = "Start SLAM in simulation" }
 nav2 = { cmd = "ros2 launch nav2_bringup navigation_launch.py use_sim_time:=true params_file:=$PIXI_PROJECT_ROOT/config/nav2_params.yaml", description = "Start Nav2 in simulation (local tunable params)" }
 ## real robot
-slam-real = { cmd = "ros2 launch slam_toolbox online_async_launch.py use_sim_time:=false", description = "Start SLAM on real robot" }
+slam-real = { cmd = "ros2 launch slam_toolbox online_async_launch.py use_sim_time:=false slam_params_file:=$PIXI_PROJECT_ROOT/config/mapper_params_real.yaml", description = "Start SLAM on real robot" }
 nav2-real = { cmd = "ros2 launch nav2_bringup navigation_launch.py use_sim_time:=false params_file:=$PIXI_PROJECT_ROOT/config/nav2_params.yaml", description = "Start Nav2 on real robot (local tunable params)" }
 nav2-map = { cmd = "ros2 launch turtlebot3_navigation2 navigation2.launch.py use_sim_time:=True map:=$PIXI_PROJECT_ROOT/map/comp.yaml", description = "Start Nav2 with pre-saved comp.world map" }
 ## exploration
-explore = { cmd = "ros2 launch explore_lite explore.launch.py use_sim_time:=true", description = "Start autonomous frontier exploration (frontier-based)" }
-explore-wp = { cmd = "python3 $PIXI_PROJECT_ROOT/scripts/waypoint_explorer.py", description = "Fast waypoint-based exploration — 3 viewpoints, ~60s, deterministic" }
+explore = { cmd = "python3 $PIXI_PROJECT_ROOT/scripts/dfs_explorer.py --ros-args -p use_sim_time:=true", description = "DFS-style frontier exploration — sim, continuous replan on map updates" }
+explore-real = { cmd = "python3 $PIXI_PROJECT_ROOT/scripts/dfs_explorer.py --ros-args -p use_sim_time:=false", description = "DFS-style frontier exploration — real robot" }
+## utils
+killall = { cmd = "bash $PIXI_PROJECT_ROOT/scripts/killall_ros.sh", description = "Kill all ROS2, Gazebo, Zenoh processes" }
 ## tools
 rviz = { cmd = "rviz2 -d $(ros2 pkg prefix nav2_bringup)/share/nav2_bringup/rviz/nav2_default_view.rviz", description = "Open RViz2 with Nav2 default layout" }
 foxglove = { cmd = "ros2 launch foxglove_bridge foxglove_bridge_launch.xml", description = "Start Foxglove WebSocket bridge" }
