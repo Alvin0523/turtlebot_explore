@@ -1,5 +1,7 @@
 # TurtleBot3 Waffle — Autonomous Exploration Workspace
 
+> This is the earlier version, built on `explore_lite`. The later version with a custom frontier explorer is in [turtle3_exploration](https://github.com/Alvin0523/turtle3_exploration).
+
 Competition task: autonomous frontier exploration of an unknown indoor environment
 using TurtleBot3 Waffle + LiDAR + SLAM + Nav2 + explore_lite. Shortest time wins.
 
@@ -9,7 +11,7 @@ using TurtleBot3 Waffle + LiDAR + SLAM + Nav2 + explore_lite. Shortest time wins
 
 ```bash
 # Clone with all submodules (ld08_driver, coin_d4_driver, m-explore-ros2)
-git clone --recursive <repo-url> turtlebot_ws
+git clone --recursive https://github.com/Alvin0523/turtlebot_explore.git turtlebot_ws
 cd turtlebot_ws
 
 # If you already cloned without --recursive:
